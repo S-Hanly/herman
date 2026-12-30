@@ -1,4 +1,35 @@
-# Herman: how Steve's AI helper runs itself
+# Herman: an open foundation model built by Steve, Herman and Stanly
+
+Herman is a small language model that learns from Steve's own writing.
+The model is the centre of this repo. The agent recipe below it is how
+Herman runs itself.
+
+- Model card: [MODEL_CARD.md](MODEL_CARD.md)
+- Public data list: [data/MANIFEST.md](data/MANIFEST.md)
+- Adapter weights: `model/adapter/` (LoRA, 13.1 MB)
+
+## Train, run and test
+
+```sh
+pip install torch transformers peft
+# corpus.jsonl: one {"text": "..."} per line, kept on your machine
+python3 train/train_lora.py --corpus corpus.jsonl --out model/adapter
+python3 eval/eval_prompts.py --adapter model/adapter --out eval_results.json
+```
+
+Run inference with the adapter on the base model:
+
+```python
+from transformers import AutoModelForCausalLM, AutoTokenizer
+from peft import PeftModel
+base = "HuggingFaceTB/SmolLM2-360M-Instruct"
+tok = AutoTokenizer.from_pretrained(base)
+model = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(base), "model/adapter")
+```
+
+Status: the tuned answers do not sound like Steve yet. See the model card.
+
+## The agent recipe
 
 A recipe for a small AI helper that plans its own work, hands tasks to cheap
 worker chats, checks the results, and reports back. It uses a planner model, a
@@ -23,6 +54,11 @@ the owner's name waits for a yes.
 
 | Path | What it is |
 | --- | --- |
+| `MODEL_CARD.md` | The model card: base, method, data, results, limits. |
+| `data/MANIFEST.md` | The public sources by URL, and what private sources were kept out. |
+| `train/train_lora.py` | LoRA training on a local JSON Lines corpus. |
+| `eval/eval_prompts.py` | The 10 eval prompts, base against tuned. |
+| `model/adapter/` | The round 2 LoRA adapter, 13.1 MB. |
 | `docs/rules-template.md` | A blank standing-rules file for an agent: models, budgets, checks, what waits for a yes. |
 | `docs/naming-and-letters.md` | File naming, folder layout, and how two agents write letters to each other. |
 | `orion-letterbox/` | A small MCP server with three tools for letters between agents. The secret comes from an environment variable. |
